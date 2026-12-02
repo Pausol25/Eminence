@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eminence — Drop 001</title>
+    <meta name="description" content="Eminence. Drop 001, coming soon. Get on the list." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="is-loading">
+    <div id="loader" aria-live="polite">
+      <div class="loader__inner">
+        <img class="loader__mark" src="/art/eminence-print.webp" alt="Eminence" />
+        <div class="loader__bar"><i></i></div>
+        <p class="loader__pct">0%</p>
+      </div>
+    </div>
+
+    <canvas id="stage"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <span class="topbar__brand">EMINENCE</span>
+      <span class="topbar__drop">DROP 001</span>
+    </header>
+
+    <main id="sections">
+      <section class="panel intro" data-section="1">
+        <img class="intro__script" src="/art/eminence-script.webp" alt="Eminence" />
+        <p class="eyebrow intro__meta intro__drop">Drop 001 · Coming soon</p>
+        <p class="eyebrow intro__meta intro__hint">Scroll ↓</p>
+      </section>
+
+      <section class="panel print" data-section="2">
+        <p class="eyebrow section-index">01 — The print</p>
+        <h2 class="print__title">Worn<br />loud.</h2>
+      </section>
+
+      <section class="panel garment" data-section="3">
+        <p class="eyebrow garment__fact garment__fact--a">Oversized fit</p>
+        <p class="eyebrow garment__fact garment__fact--b">Black tee / white print</p>
+      </section>
+
+      <section class="panel drop" data-section="4">
+        <h2 class="drop__top">Drop 001</h2>
+        <h2 class="drop__bottom">Coming soon</h2>
+        <p class="eyebrow drop__note">Limited first run · Get on the list below</p>
+      </section>
+
+      <section class="panel signup" id="list" data-section="5">
+        <h2 class="signup__title">Get on<br />the list</h2>
+        <div class="signup__body">
+          <p class="signup__lede">Drop 001 lands soon. Be first to know.</p>
+          <form class="signup__form" novalidate>
+            <div class="signup__row">
+              <label class="visually-hidden" for="signup-email">Email</label>
+              <input id="signup-email" type="email" name="EMAIL" autocomplete="email" inputmode="email" placeholder="your@email.com" required />
+              <button type="submit">Join</button>
+            </div>
+            <label class="signup__consent">
+              <input type="checkbox" name="consent" required />
+              <span>I agree to receive emails about Eminence drops. Unsubscribe anytime.</span>
+            </label>
+            <p class="signup__status" role="status" aria-live="polite"></p>
+            <span class="signup__demo" title="Mailchimp isn't connected yet">Demo</span>
+          </form>
+          <p class="signup__small">
+            <a class="signup__ig" href="#" target="_blank" rel="noopener" hidden>Instagram ↗</a>
+            3D T-shirt model: <a href="https://sketchfab.com/3d-models/tshirt-basic-marvelous-61ac2653467c4ac688a4a05af7844a55" target="_blank" rel="noopener">“TShirt Basic Marvelous” by NairoDraw</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+# Dependencies and build output (recreated by `npm install` / `npm run build`)
+node_modules/
+dist/
+
+# Claude's working notes (progress ledger), not part of the project
+.superpowers/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,141 @@
+:root {
+  /* Eminence: same values as src/brand.js */
+  --ink: #131313;
+  --bone: #d7d6cd;
+  --font-head: 'Anton', 'Impact', sans-serif;
+  --font-body: 'Space Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--ink); color: var(--bone); font-family: var(--font-body); }
+body.is-loading { overflow: hidden; }
+
+/* The 3D canvas: fixed behind everything; stage.js sizes its drawing buffer from this box. */
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+main { position: relative; z-index: 2; }
+
+/* Film grain: an SVG noise texture over the whole page, very faint, for the print/photocopy feel.
+   pointer-events: none so it never blocks clicks; it sits above the canvas and below the text. */
+.grain {
+  position: fixed; inset: -50%; z-index: 1; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(6) infinite; /* the grain "boils" slightly, like film */
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 24px; font-size: 11px; letter-spacing: 0.24em;
+}
+.topbar__brand { font-family: var(--font-head); font-size: 18px; letter-spacing: 0.12em; }
+
+.panel { position: relative; min-height: 100vh; width: 100%; }
+.eyebrow { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; }
+
+/* Mask-reveal headlines (splitLines in src/lib/text.js) */
+.line { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+.line__inner { display: inline-block; will-change: transform; }
+
+/* Loading screen (src/ui/loader.js) */
+#loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--ink); }
+.loader__inner { display: grid; justify-items: center; gap: 22px; width: min(300px, 70vw); }
+.loader__mark { width: 100%; height: auto; }
+.loader__bar { width: 100%; height: 1px; background: rgba(215, 214, 205, 0.2); overflow: hidden; }
+.loader__bar i { display: block; height: 100%; background: var(--bone); transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease-out; }
+.loader__pct { font-size: 11px; letter-spacing: 0.24em; opacity: 0.6; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain { animation: none; }
+  .loader__bar i { transition: none; }
+}
+
+/* ---------- Sections ---------- */
+.intro, .print, .garment, .drop, .signup { height: 100vh; overflow: hidden; }
+
+/* 1 · Intro: the script stands tall just left of the shirt and slightly overlaps it, like in the artwork. */
+.intro__script { position: absolute; left: 19vw; top: 50%; translate: 0 -50%; height: min(78vh, 760px); width: auto; }
+.intro__drop { position: absolute; left: 24px; bottom: 28px; }
+.intro__hint { position: absolute; right: 24px; bottom: 28px; opacity: 0.7; }
+
+/* Big condensed headlines */
+h2 { font-family: var(--font-head); font-weight: 400; text-transform: uppercase; line-height: 0.86; letter-spacing: 0.01em; }
+.section-index { position: absolute; left: 24px; top: 72px; opacity: 0.75; }
+.section-index::before { content: ''; display: inline-block; width: 22px; height: 1px; margin-right: 10px; vertical-align: middle; background: currentColor; }
+
+/* 2 · The print */
+.print__title { position: absolute; left: 24px; bottom: 6vh; font-size: clamp(64px, 13vw, 220px); }
+
+/* 3 · The garment: two facts either side of the turning shirt */
+.garment__fact { position: absolute; top: 50%; }
+.garment__fact--a { left: 6vw; }
+.garment__fact--b { right: 6vw; }
+.garment__fact::before { content: '+ '; }
+
+/* 4 · Drop 001: huge type above and below the shirt */
+.drop__top, .drop__bottom { position: absolute; left: 0; right: 0; text-align: center; font-size: clamp(72px, 15vw, 260px); }
+.drop__top { top: 7vh; }
+.drop__bottom { bottom: 7vh; }
+.drop__note { position: absolute; left: 0; right: 0; bottom: 3vh; text-align: center; }
+
+@media (max-width: 767px) {
+  .intro__script { left: 50%; top: 9vh; translate: -50% 0; height: 30vh; }
+  .print__title { font-size: 22vw; }
+  .garment__fact { top: auto; bottom: 14vh; }
+  .garment__fact--a { left: 16px; }
+  .garment__fact--b { right: 16px; }
+  .drop__top, .drop__bottom { font-size: 17vw; }
+  .drop__top { top: 12vh; }
+  .drop__bottom { bottom: 12vh; }
+}
+
+/* Contrast over the white shirt.
+   - The close-up headline is printed in ink, like the shirt's own print (it always sits on fabric).
+   - The top bar sits above the whole page and inverts against whatever is behind it (difference
+     blend): off-white over the dark background, dark over the white shirt. It works because the top
+     bar is a direct child of <body>, so it blends with the 3D canvas underneath. */
+/* The close-up headline crosses both white fabric and the black background: off-white letters with a
+   black outline read on both. paint-order puts the outline behind the fill, so letters keep their weight. */
+.print__title { color: var(--bone); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.topbar { color: #fff; mix-blend-mode: difference; }
+
+/* 5 · Get on the list */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.signup__title { position: absolute; left: 24px; top: 12vh; font-size: clamp(64px, 11vw, 190px); }
+.signup__body { position: absolute; left: 24px; right: 24px; bottom: 8vh; max-width: 520px; }
+.signup__lede { font-size: 14px; margin-bottom: 18px; }
+.signup__form { position: relative; display: grid; gap: 14px; }
+.signup__row { display: flex; border: 1px solid var(--bone); }
+.signup__row input {
+  flex: 1; min-width: 0; padding: 16px 18px; border: 0; background: rgba(19, 19, 19, 0.6);
+  color: var(--bone); font: 14px var(--font-body); outline: none;
+}
+.signup__row input::placeholder { color: rgba(215, 214, 205, 0.45); }
+.signup__row button {
+  padding: 0 26px; border: 0; background: var(--bone); color: var(--ink); cursor: pointer;
+  font: 400 22px var(--font-head); letter-spacing: 0.06em; text-transform: uppercase;
+}
+.signup__row button:hover { background: #fff; }
+.signup__row button:disabled { opacity: 0.6; cursor: progress; }
+.signup__row:focus-within { outline: 2px solid var(--bone); outline-offset: 3px; }
+.signup__consent { display: flex; gap: 10px; align-items: flex-start; font-size: 11px; line-height: 1.5; opacity: 0.85; cursor: pointer; }
+.signup__consent input { accent-color: var(--bone); margin-top: 2px; }
+.signup__status { min-height: 1.4em; font-size: 13px; }
+.signup__status[data-kind='error'] { color: #ff8a7a; }
+.signup__status[data-kind='success'] { font-family: var(--font-head); font-size: 26px; letter-spacing: 0.02em; text-transform: uppercase; }
+.signup__form.is-done .signup__row, .signup__form.is-done .signup__consent { display: none; }
+.signup__demo {
+  display: none; justify-self: start; order: -1; padding: 2px 8px; border: 1px dashed currentColor;
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6;
+}
+.signup__form.is-demo .signup__demo { display: block; }
+.signup__small { margin-top: 22px; font-size: 10px; line-height: 1.6; opacity: 0.55; }
+.signup__small a { color: inherit; }
+.signup__ig { margin-right: 12px; }
+
+@media (max-width: 767px) {
+  .signup__title { top: 10vh; font-size: 19vw; }
+  .signup__body { bottom: 5vh; }
+  .signup__row button { padding: 0 18px; }
+}
