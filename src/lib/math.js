@@ -24,3 +24,16 @@ export function sectionFromQuery(search, count) {
 export function formatCount(value, { prefix = '', suffix = '' } = {}) {
   return prefix + Math.round(value).toLocaleString('en-US') + suffix;
 }
+
+// Wait for a promise, but never longer than `ms`: if it's too slow — or fails — resolve with
+// `fallback` instead. Used for the 3D model, so a stalled download on a phone network can't keep the
+// loading screen up forever.
+export function withTimeout(promise, ms, fallback) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise.then(
+      (value) => (clearTimeout(timer), resolve(value)),
+      () => (clearTimeout(timer), resolve(fallback))
+    );
+  });
+}

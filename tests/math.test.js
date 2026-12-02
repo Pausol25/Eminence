@@ -25,3 +25,18 @@ describe('formatCount', () => {
   it('works with no options', () => expect(formatCount(0)).toBe('0'));
   it('adds a thousands separator', () => expect(formatCount(12500)).toBe('12,500'));
 });
+
+import { withTimeout } from '../src/lib/math.js';
+
+describe('withTimeout', () => {
+  it('passes through a value that arrives in time', async () => {
+    await expect(withTimeout(Promise.resolve('shirt'), 50, null)).resolves.toBe('shirt');
+  });
+  it('gives the fallback when the promise is too slow (a hanging model load)', async () => {
+    const never = new Promise(() => {});
+    await expect(withTimeout(never, 20, null)).resolves.toBeNull();
+  });
+  it('gives the fallback when the promise fails', async () => {
+    await expect(withTimeout(Promise.reject(new Error('404')), 50, null)).resolves.toBeNull();
+  });
+});

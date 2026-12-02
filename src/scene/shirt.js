@@ -129,3 +129,30 @@ export async function loadShirt(url) {
     },
   };
 }
+
+// Fallback when the 3D model can't load (slow or failed download): a flat T-shirt silhouette in the
+// same black fabric with the print on it. Same shape of object as loadShirt's result (group / lift /
+// tick / setSway), so every section works unchanged — the story still reads, just in 2D.
+export function flatShirt(print) {
+  const s = new THREE.Shape();
+  const pts = [[-0.3, -0.5], [0.3, -0.5], [0.3, 0.18], [0.5, 0.08], [0.56, 0.27], [0.3, 0.5], [0.1, 0.5], [0, 0.44], [-0.1, 0.5], [-0.3, 0.5], [-0.56, 0.27], [-0.5, 0.08], [-0.3, 0.18]];
+  pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  s.closePath();
+  const fit = new THREE.Group();
+  fit.add(new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshStandardMaterial({ color: BRAND.fabric, roughness: 0.95, side: THREE.DoubleSide })));
+  if (print) {
+    const w = 0.56;
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, w / print.aspect),
+      new THREE.MeshBasicMaterial({ map: print.texture, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    );
+    plane.position.set(0, -0.045, 0.002);
+    fit.add(plane);
+  }
+  const lift = new THREE.Group();
+  lift.add(fit);
+  const group = new THREE.Group();
+  group.name = 'shirt (flat fallback)';
+  group.add(lift);
+  return { group, lift, meshes: fit, tick() {}, setSway() {}, flat: true };
+}

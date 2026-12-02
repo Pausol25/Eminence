@@ -4,11 +4,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { createStage } from './scene/stage.js';
 import * as THREE from 'three';
-import { loadShirt } from './scene/shirt.js';
+import { loadShirt, flatShirt } from './scene/shirt.js';
 import { makePrintTexture } from './scene/printTexture.js';
 import { sections } from './sections/index.js';
 import { aimX, aimY } from './sections/s1-intro.js';
-import { sectionFromQuery } from './lib/math.js';
+import { sectionFromQuery, withTimeout } from './lib/math.js';
 import { sectionTimeline, reducedProgress } from './sections/timeline.js';
 import { createLoader } from './ui/loader.js';
 import { BRAND } from './brand.js';
@@ -28,19 +28,20 @@ await Promise.all([`400 64px ${BRAND.fontHead}`, `400 16px "${BRAND.fontBody}"`]
 
 const stage = createStage(document.getElementById('stage'));
 
-// The hero T-shirt (the loading screen waits for it). If it can't load, the page still works:
-// there's just no 3D shirt, and the sections skip their shirt animations.
-const shirt = await loadShirt(`${import.meta.env.BASE_URL}models/shirt/scene.gltf`).catch((err) => {
-  console.error('T-shirt model failed to load', err);
-  return null;
-});
-if (shirt) {
-  stage.scene.add(shirt.group);
-  stage.onFrame(shirt.tick);
-  // The print: the artwork, turned into a no-box negative and projected onto the chest.
-  const art = await new THREE.ImageLoader().loadAsync(`${import.meta.env.BASE_URL}art/eminence-print.webp`).catch(() => null);
-  if (art) shirt.applyPrint(makePrintTexture(art));
-}
+// The print first (100 KB): the artwork, turned into the off-white print texture.
+const art = await withTimeout(new THREE.ImageLoader().loadAsync(`${import.meta.env.BASE_URL}art/eminence-print.webp`), 8000, null);
+const print = art ? makePrintTexture(art) : null;
+
+// The hero T-shirt (the loading screen waits for it). It gets at most 12 s: on a stalled phone
+// connection, or if it fails, the page carries on with a flat silhouette of the shirt instead
+// (?fallback=1 forces that, for testing).
+const forceFallback = new URLSearchParams(window.location.search).get('fallback') === '1';
+const model = forceFallback ? null : await withTimeout(loadShirt(`${import.meta.env.BASE_URL}models/shirt/scene.gltf`), 12000, null);
+if (!model && !forceFallback) console.warn('T-shirt model unavailable: showing the flat fallback.');
+if (model && print) model.applyPrint(print);
+const shirt = model || flatShirt(print);
+stage.scene.add(shirt.group);
+stage.onFrame(shirt.tick);
 
 // Smooth scrolling (off for reduced motion). ScrollTrigger follows the smoothed position.
 const lenis = reduced ? null : new Lenis({ lerp: 0.09 });
@@ -92,7 +93,7 @@ ScrollTrigger.addEventListener('refresh', () => {
 
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 if (!reduced && finePointer) stage.enableDrift();
-if (!reduced) shirt?.setSway(true); // the shirt sways very slightly, as if hanging
+if (!reduced) shirt.setSway(true); // the shirt sways very slightly, as if hanging
 
 // ?section=N → jump straight into that section (developer shortcut).
 const jump = sectionFromQuery(window.location.search, sections.length);

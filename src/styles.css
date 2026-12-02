@@ -139,3 +139,9 @@ h2 { font-family: var(--font-head); font-weight: 400; text-transform: uppercase;
   .signup__body { bottom: 5vh; }
   .signup__row button { padding: 0 18px; }
 }
+
+/* iPhone Safari: `100vh` is the height with the toolbar HIDDEN, so with the toolbar showing the bottom
+   of a 100vh section sits behind it. `100svh` ("small viewport") is the height with the toolbar shown:
+   everything stays visible. Browsers that don't know svh keep the 100vh line above. */
+.intro, .print, .garment, .drop, .signup { height: 100svh; }
+.signup__body { bottom: max(5svh, calc(env(safe-area-inset-bottom) + 16px)); }
