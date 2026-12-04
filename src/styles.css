@@ -52,7 +52,7 @@ main { position: relative; z-index: 2; }
 }
 
 /* ---------- Sections ---------- */
-.intro, .print, .garment, .drop, .signup { height: 100vh; overflow: hidden; }
+.intro, .print, .garment, .top, .drop, .signup { height: 100vh; overflow: hidden; }
 
 /* 1 · Intro: the script stands tall just left of the shirt and slightly overlaps it, like in the artwork. */
 .intro__script { position: absolute; left: 19vw; top: 50%; translate: 0 -50%; height: min(78vh, 760px); width: auto; }
@@ -73,7 +73,14 @@ h2 { font-family: var(--font-head); font-weight: 400; text-transform: uppercase;
 .garment__fact--b { right: 6vw; }
 .garment__fact::before { content: '+ '; }
 
-/* 4 · Drop 001: huge type above and below the shirt */
+/* 4 · The top (scene 2): headline bottom-left like the print's, facts either side as it turns */
+.top__title { position: absolute; left: 24px; bottom: 6vh; font-size: clamp(64px, 13vw, 220px); color: var(--bone); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.top__fact { position: absolute; top: 50%; }
+.top__fact--a { left: 6vw; }
+.top__fact--b { right: 6vw; }
+.top__fact::before { content: '+ '; }
+
+/* 5 · Drop 001: huge type above and below the shirt */
 .drop__top, .drop__bottom { position: absolute; left: 0; right: 0; text-align: center; font-size: clamp(72px, 15vw, 260px); }
 .drop__top { top: 7vh; }
 .drop__bottom { bottom: 7vh; }
@@ -83,8 +90,12 @@ h2 { font-family: var(--font-head); font-weight: 400; text-transform: uppercase;
   .intro__script { left: 50%; top: 9vh; translate: -50% 0; height: 30vh; }
   .print__title { font-size: 22vw; }
   .garment__fact { top: auto; bottom: 14vh; }
-  .garment__fact--a { left: 16px; }
+  .garment__fact--a { left: 16px; bottom: calc(14vh + 2.4em); } /* stacked: too long to share one line */
   .garment__fact--b { right: 16px; }
+  .top__title { font-size: 22vw; }
+  .top__fact { top: auto; bottom: 30vh; }
+  .top__fact--a { left: 16px; bottom: calc(30vh + 2.4em); }
+  .top__fact--b { right: 16px; }
   .drop__top, .drop__bottom { font-size: 17vw; }
   .drop__top { top: 12vh; }
   .drop__bottom { bottom: 12vh; }
@@ -143,5 +154,5 @@ h2 { font-family: var(--font-head); font-weight: 400; text-transform: uppercase;
 /* iPhone Safari: `100vh` is the height with the toolbar HIDDEN, so with the toolbar showing the bottom
    of a 100vh section sits behind it. `100svh` ("small viewport") is the height with the toolbar shown:
    everything stays visible. Browsers that don't know svh keep the 100vh line above. */
-.intro, .print, .garment, .drop, .signup { height: 100svh; }
+.intro, .print, .garment, .top, .drop, .signup { height: 100svh; }
 .signup__body { bottom: max(5svh, calc(env(safe-area-inset-bottom) + 16px)); }

@@ -8,9 +8,12 @@
 const THRESHOLD = 0.5; // luminance (0..1) halfway between ink (≈0.07) and bone (≈0.84)
 const SOFT = 0.06; // half-width of the soft ramp around the threshold
 
-export function printAlpha(r, g, b) {
+// `darkMarks`: for artwork drawn the other way round (black drawing on white paper, like the back
+// print), the dark marks are the ones printed and the light paper is left out.
+export function printAlpha(r, g, b, { darkMarks = false } = {}) {
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  const t = (lum - (THRESHOLD - SOFT)) / (2 * SOFT); // 1 when clearly light, 0 when clearly dark
+  let t = (lum - (THRESHOLD - SOFT)) / (2 * SOFT); // 1 when clearly light, 0 when clearly dark
+  if (darkMarks) t = 1 - t;
   return Math.round(Math.min(1, Math.max(0, t)) * 255);
 }
 

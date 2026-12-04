@@ -1,0 +1,161 @@
+{
+ "asset": {
+  "generator": "glTF-Transform v4.5.1",
+  "version": "2.0",
+  "extras": {
+   "author": "ap-school (https://sketchfab.com/ap-school)",
+   "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+   "source": "https://sketchfab.com/3d-models/oversized-t-shirt-e6f9b60f58404ccaa40e8e3bdb4edc95",
+   "title": "oversized_t-shirt"
+  }
+ },
+ "accessors": [
+  {
+   "type": "SCALAR",
+   "componentType": 5123,
+   "count": 153486,
+   "bufferView": 0,
+   "byteOffset": 0
+  },
+  {
+   "type": "VEC3",
+   "componentType": 5126,
+   "count": 30102,
+   "bufferView": 1,
+   "byteOffset": 0
+  },
+  {
+   "type": "VEC3",
+   "componentType": 5126,
+   "count": 30102,
+   "max": [
+    0.324537992477417,
+    0.16304099559783936,
+    1.6308259963989258
+   ],
+   "min": [
+    -0.3124539852142334,
+    -0.15813300013542175,
+    0.9200469851493835
+   ],
+   "bufferView": 1,
+   "byteOffset": 12
+  },
+  {
+   "type": "VEC4",
+   "componentType": 5126,
+   "count": 30102,
+   "bufferView": 1,
+   "byteOffset": 24
+  },
+  {
+   "type": "VEC2",
+   "componentType": 5126,
+   "count": 30102,
+   "bufferView": 1,
+   "byteOffset": 40
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 306972,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 306972,
+   "byteLength": 1444896,
+   "byteStride": 48,
+   "target": 34962
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9729,
+   "minFilter": 9987,
+   "wrapS": 10497,
+   "wrapT": 10497
+  }
+ ],
+ "textures": [
+  {
+   "source": 0,
+   "sampler": 0
+  }
+ ],
+ "images": [
+  {
+   "mimeType": "image/jpeg",
+   "uri": "textures/normal.jpg"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "scene.bin",
+   "byteLength": 1751868
+  }
+ ],
+ "materials": [
+  {
+   "name": "Material.001",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   },
+   "normalTexture": {
+    "index": 0,
+    "scale": 0.662859
+   },
+   "extensions": {
+    "KHR_materials_specular": {
+     "specularFactor": 0
+    }
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Object_0",
+   "primitives": [
+    {
+     "attributes": {
+      "NORMAL": 1,
+      "POSITION": 2,
+      "TANGENT": 3,
+      "TEXCOORD_0": 4
+     },
+     "mode": 4,
+     "material": 0,
+     "indices": 0
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "Object_6",
+   "rotation": [
+    -0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "mesh": 0
+  }
+ ],
+ "scenes": [
+  {
+   "name": "Sketchfab_Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "scene": 0,
+ "extensionsUsed": [
+  "KHR_materials_specular"
+ ]
+}

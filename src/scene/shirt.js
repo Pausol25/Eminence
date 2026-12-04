@@ -3,23 +3,36 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { BRAND } from '../brand.js';
 
-// The hero object: a real 3D T-shirt.
-// Model: "TShirt Basic Marvelous" by NairoDraw, CC-BY 4.0 (credit shown on the page, licence in
-// public/models/shirt/license.txt). It was made in Marvelous Designer, the clothing-simulation tool,
-// so its folds are real cloth folds.
+// The hero object: a real 3D T-shirt, cut oversized (boxy body, dropped shoulders, wide sleeves).
+// Model: "oversized_t-shirt" by ap-school, CC-BY 4.0 (credit shown on the page, licence in
+// public/models/shirt-oversized/license.txt). Optimised for the web with glTF-Transform: the four
+// pieces joined, 426k → 51k triangles, only the 2K normal map kept (folds and knit detail).
 //
 // What we change:
 // - Size and position: normalised to 1 unit tall, centred on the origin, front facing +z.
-// - Fit: the original is a regular fit; Pau's shirt is oversized/boxy, so we widen the body and the
-//   sleeves a little (x) and give it a touch more depth (z). Not a true dropped-shoulder cut, but it
-//   reads roomier.
 // - Material: plain black cotton. `sheen` is the key to fabric: a soft velvety glow at grazing angles
-//   that plastic never has. We keep the model's own normal map, so the weave shows up close.
-const OVERSIZE = { x: 1.12, y: 1, z: 1.06 };
+//   that plastic never has. We keep the model's own normal map, so the folds and knit show up close.
+export const TEE = {
+  url: 'models/shirt-oversized/scene.gltf',
+  fit: { x: 1, y: 1, z: 1 }, // the cut is already oversized: no stretching needed
+  turn: 0,
+};
+const NATURAL = { x: 1, y: 1, z: 1 };
 
-export async function loadShirt(url) {
+// The second piece, the TOP: a fitted cami with thin straps and a scoop neck, waist length.
+// Model: "Tank Top for Female 2" by DaaGHrii, CC-BY 4.0 (credit on the page, licence in
+// public/models/top/license.txt), dressed in the same black cotton as the tee.
+export const TOP = {
+  url: 'models/top/scene.gltf',
+  fit: { x: 0.72, y: 0.72, z: 0.72 }, // a cami is shorter than a tee: ~72% of its height
+  turn: -Math.PI / 2, // the model was saved facing sideways (+x); turn it to face the camera (+z)
+  hang: 0.12, // raise it so its straps line up with the tee's shoulders when they hang side by side
+};
+
+export async function loadShirt(url, { fit: fitScale = NATURAL, turn = 0 } = {}) {
   const gltf = await new GLTFLoader().loadAsync(url); // goes through the shared loading manager → loader waits
   const model = gltf.scene;
+  model.rotation.y = turn;
 
   // One cotton material for every part (body, sleeve, collar, label), reusing the weave normal map.
   let normalMap = null;
@@ -51,7 +64,7 @@ export async function loadShirt(url) {
   const fit = new THREE.Group(); // holds the normalisation + oversize; `group` stays free for animation
   model.position.sub(centre);
   fit.add(model);
-  fit.scale.set(k * OVERSIZE.x, k * OVERSIZE.y, k * OVERSIZE.z);
+  fit.scale.set(k * fitScale.x, k * fitScale.y, k * fitScale.z);
 
   // Three layers, each moved by a different thing so they never fight:
   //   group → scroll animations (sections)   lift → the one-off intro rise   fit → model + idle sway
@@ -61,6 +74,7 @@ export async function loadShirt(url) {
   lift.add(fit);
   group.add(lift);
   group.updateMatrixWorld(true);
+
 
   // Where the print goes: shoot a ray at the front of the chest (from +z, at 62% of the height,
   // i.e. 0.12 above the centre) and take the point and surface direction it hits.
@@ -79,23 +93,29 @@ export async function loadShirt(url) {
     fit.rotation.y = Math.sin(t * 0.6) * 0.035;
   }
 
-  // The print, projected onto the body like a decal: a "projector" box placed in front of the chest
-  // cuts the print out of the fabric's own surface, so it follows every fold instead of floating flat.
-  // Oversized front print: 56% of the shirt's full width (sleeves included), centred a little below
-  // the chest point so it covers chest and belly.
+  // A print, projected onto the body like a decal: a "projector" box placed against the fabric cuts
+  // the print out of the fabric's own surface, so it follows every fold instead of floating flat.
+  // Front (default): oversized, 56% of the shirt's full width (sleeves included), centred a little
+  // below the chest so it covers chest and belly.
+  // Back: `side: 'back'` shoots the ray from behind; `x` moves it sideways and `height` sizes it by
+  // its height (handy for a tall, narrow artwork). Seen from behind, -x is on the right.
   let body = null;
   fit.traverse((o) => o.isMesh && (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count) && (body = o));
-  function applyPrint({ texture, aspect }) {
-    const width = worldSize.x * 0.56;
-    const centreY = -0.045;
-    const r = new THREE.Raycaster(new THREE.Vector3(0, centreY, 5), new THREE.Vector3(0, 0, -1));
+  // `straight`: project straight from the front (or back) instead of along the fabric's surface
+  // direction at the centre. Needed on a curvy garment (the cami), where the centre may land in a
+  // crease that faces up or down and would project the print at a slant. `depth` is how deep the
+  // projector reaches: deep enough to cover a curvy front.
+  function applyPrint({ texture, aspect }, { side = 'front', x = 0, y = -0.045, height = null, width: w = null, straight = false, depth = 0.25 } = {}) {
+    const width = w ?? (height ? height * aspect : worldSize.x * 0.56);
+    const dir = side === 'back' ? 1 : -1; // ray direction along z
+    const r = new THREE.Raycaster(new THREE.Vector3(x, y, -5 * dir), new THREE.Vector3(0, 0, dir));
     const h = r.intersectObject(body, false)[0];
     if (!h) return null;
-    const n = h.face.normal.clone().transformDirection(body.matrixWorld);
+    const n = straight ? new THREE.Vector3(0, 0, -dir) : h.face.normal.clone().transformDirection(body.matrixWorld);
     const aim = new THREE.Object3D();
     aim.position.copy(h.point);
     aim.lookAt(h.point.clone().add(n)); // the projector faces straight into the fabric
-    const geo = new DecalGeometry(body, h.point, aim.rotation, new THREE.Vector3(width, width / aspect, 0.25));
+    const geo = new DecalGeometry(body, h.point, aim.rotation, new THREE.Vector3(width, width / aspect, depth));
     const mat = new THREE.MeshPhysicalMaterial({
       map: texture,
       transparent: true,

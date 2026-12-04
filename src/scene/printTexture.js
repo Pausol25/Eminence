@@ -6,8 +6,10 @@ import { BRAND } from '../brand.js';
 // artwork's off-white, with transparency from printAlpha: the artwork's light marks are printed, its
 // black background isn't — on the black shirt, the fabric itself becomes that background, so the
 // shirt shows the original artwork. The result is what a screen-printer would put on the shirt.
-export function makePrintTexture(img) {
-  const { x, y, w, h } = cropBox(img.naturalWidth, img.naturalHeight);
+// Options: `crop` (the front artwork's empty left third; the back artwork is already trimmed) and
+// `darkMarks` (black-on-white artwork: print its black lines instead of its light areas).
+export function makePrintTexture(img, { crop = true, darkMarks = false } = {}) {
+  const { x, y, w, h } = crop ? cropBox(img.naturalWidth, img.naturalHeight) : { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -17,7 +19,7 @@ export function makePrintTexture(img) {
   const px = data.data;
   const ink = [1, 3, 5].map((i) => parseInt(BRAND.printInk.slice(i, i + 2), 16)); // hex read directly (not THREE.Color: linear values)
   for (let i = 0; i < px.length; i += 4) {
-    const a = printAlpha(px[i], px[i + 1], px[i + 2]);
+    const a = printAlpha(px[i], px[i + 1], px[i + 2], { darkMarks });
     px[i] = ink[0];
     px[i + 1] = ink[1];
     px[i + 2] = ink[2];

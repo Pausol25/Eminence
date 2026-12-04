@@ -14,3 +14,8 @@ it('mid-greys (anti-aliased edges) are partly printed, so edges stay soft', () =
 it('cropBox drops the empty left third of the 2000 × 1125 artwork', () => {
   expect(cropBox(2000, 1125)).toEqual({ x: 660, y: 0, w: 1340, h: 1125 });
 });
+
+// The back artwork (girl + script) is the other way round: black drawing on white paper. On the black
+// shirt its BLACK marks are what gets printed (in the off-white), and the white paper is not.
+it('darkMarks: black drawing pixels are fully printed', () => expect(printAlpha(0, 0, 0, { darkMarks: true })).toBe(255));
+it('darkMarks: white paper is not printed', () => expect(printAlpha(255, 255, 255, { darkMarks: true })).toBe(0));

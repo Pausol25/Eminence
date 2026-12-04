@@ -4,10 +4,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { createStage } from './scene/stage.js';
 import * as THREE from 'three';
-import { loadShirt, flatShirt } from './scene/shirt.js';
+import { loadShirt, flatShirt, TOP, TEE } from './scene/shirt.js';
 import { makePrintTexture } from './scene/printTexture.js';
 import { sections } from './sections/index.js';
 import { aimX, aimY } from './sections/s1-intro.js';
+import { TOP_START } from './sections/s3b-top.js';
 import { sectionFromQuery, withTimeout } from './lib/math.js';
 import { sectionTimeline, reducedProgress } from './sections/timeline.js';
 import { createLoader } from './ui/loader.js';
@@ -26,22 +27,42 @@ const loader = createLoader({ gsap, reduced });
 // Any canvas text must be drawn with the real fonts, so wait for them.
 await Promise.all([`400 64px ${BRAND.fontHead}`, `400 16px "${BRAND.fontBody}"`].map((f) => document.fonts.load(f))).catch(() => {});
 
-const stage = createStage(document.getElementById('stage'));
+// Fold shadows (ambient occlusion) only on desktop-class screens: they cost GPU time phones need.
+const desktop = window.innerWidth >= 768 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const stage = createStage(document.getElementById('stage'), { ao: desktop });
 
 // The print first (100 KB): the artwork, turned into the off-white print texture.
 const art = await withTimeout(new THREE.ImageLoader().loadAsync(`${import.meta.env.BASE_URL}art/eminence-print.webp`), 8000, null);
 const print = art ? makePrintTexture(art) : null;
+// The back print: the girl + "Eminence" script, black-on-white artwork → its black lines in off-white.
+const backArt = await withTimeout(new THREE.ImageLoader().loadAsync(`${import.meta.env.BASE_URL}art/eminence-back.webp`), 8000, null);
+const backPrint = backArt ? makePrintTexture(backArt, { crop: false, darkMarks: true }) : null;
 
 // The hero T-shirt (the loading screen waits for it). It gets at most 12 s: on a stalled phone
 // connection, or if it fails, the page carries on with a flat silhouette of the shirt instead
 // (?fallback=1 forces that, for testing).
 const forceFallback = new URLSearchParams(window.location.search).get('fallback') === '1';
-const model = forceFallback ? null : await withTimeout(loadShirt(`${import.meta.env.BASE_URL}models/shirt/scene.gltf`), 12000, null);
+// The second piece, the cami crop top, loads alongside it.
+const base = import.meta.env.BASE_URL;
+const [model, topModel] = forceFallback
+  ? [null, null]
+  : await Promise.all([withTimeout(loadShirt(base + TEE.url, TEE), 12000, null), withTimeout(loadShirt(base + TOP.url, TOP), 12000, null)]);
 if (!model && !forceFallback) console.warn('T-shirt model unavailable: showing the flat fallback.');
-if (model && print) model.applyPrint(print);
+if (model && print) model.applyPrint(print, { x: 0.02, y: 0.03, width: 0.46, straight: true, depth: 0.4 }); // big on the chest and belly, inside the boxy front (so the script's E stays clear of the side seam)
+if (model && backPrint) model.applyPrint(backPrint, { side: 'back', x: -0.15, y: -0.02, height: 0.56, straight: true, depth: 0.4 }); // back, on the right
 const shirt = model || flatShirt(print);
 stage.scene.add(shirt.group);
 stage.onFrame(shirt.tick);
+// The top wears the face print, smaller, on the midriff. Without the 3D model there is no top: the
+// sections simply skip it.
+const top = model ? topModel : null;
+if (top && print) top.applyPrint(print, { y: -0.07, width: 0.31, straight: true, depth: 0.5 }); // big and centred, like the tee
+if (top && backPrint) top.applyPrint(backPrint, { side: 'back', x: -0.07, y: -0.02, height: 0.42, straight: true, depth: 0.5 }); // back, on the right, like the tee
+if (top) top.lift.position.y = TOP.hang;
+if (top) {
+  stage.scene.add(top.group);
+  stage.onFrame(top.tick);
+}
 
 // Smooth scrolling (off for reduced motion). ScrollTrigger follows the smoothed position.
 const lenis = reduced ? null : new Lenis({ lerp: 0.09 });
@@ -56,7 +77,7 @@ gsap.ticker.lagSmoothing(0);
 // `ready` resolves when the loading curtain has lifted: one-off intro animations wait for it.
 let markReady;
 const ready = new Promise((resolve) => (markReady = resolve));
-const ctx = { stage, shirt, gsap, ScrollTrigger, lenis, reduced, ready, resets: [] };
+const ctx = { stage, shirt, top, gsap, ScrollTrigger, lenis, reduced, ready, resets: [] };
 
 // Opening picture of the shared objects (section 1's start). The refresh handler restores it before
 // replaying the sections, so a resize mid-page never leaves stale values on screen.
@@ -64,6 +85,10 @@ ctx.resets.push(() => {
   if (shirt) {
     shirt.group.position.set(0, -0.22, 0);
     shirt.group.rotation.set(0, -0.6, 0);
+  }
+  if (top) {
+    top.group.position.set(TOP_START.x, 0, 0); // waiting off-screen to the right until its scene
+    top.group.rotation.set(0, TOP_START.rotY, 0);
   }
   stage.camera.position.set(aimX(), aimY() + 0.05, 3.2);
   stage.target.set(aimX(), aimY(), 0);
@@ -93,7 +118,8 @@ ScrollTrigger.addEventListener('refresh', () => {
 
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 if (!reduced && finePointer) stage.enableDrift();
-if (!reduced) shirt.setSway(true); // the shirt sways very slightly, as if hanging
+if (!reduced) shirt.setSway(true);
+if (!reduced) top?.setSway(true); // the shirt sways very slightly, as if hanging
 
 // ?section=N → jump straight into that section (developer shortcut).
 const jump = sectionFromQuery(window.location.search, sections.length);
